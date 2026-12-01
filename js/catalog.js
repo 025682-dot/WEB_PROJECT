@@ -17,6 +17,17 @@
     const modalCloseBtn = document.getElementById('modal-close');
     const modalOkBtn = document.getElementById('modal-ok-btn');
 
+    // Унікальне графічне оформлення банерів для кожної дисципліни
+    const courseVisuals = {
+        'web-prog': { tag: '3 КУРС • FRONTEND', icon: '</>', start: 'hsl(220, 82%, 34%)', end: 'hsl(245, 70%, 16%)' },
+        'algo-ds': { tag: '3 КУРС • PYTHON', icon: 'λ', start: 'hsl(205, 85%, 30%)', end: 'hsl(225, 75%, 14%)' },
+        'info-wars': { tag: '3 КУРС • БЕЗПЕКА', icon: '◈', start: 'hsl(32, 85%, 36%)', end: 'hsl(220, 60%, 16%)' },
+        'ad-creatives-4': { tag: '4 КУРС • МЕДІА', icon: '✦', start: 'hsl(265, 68%, 35%)', end: 'hsl(230, 65%, 15%)' },
+        'internet-marketing': { tag: '3 КУРС • АНАЛІТИКА', icon: '↗', start: 'hsl(160, 72%, 28%)', end: 'hsl(210, 65%, 14%)' },
+        'career-skills': { tag: '3 КУРС • SOFT SKILLS', icon: '★', start: 'hsl(190, 78%, 30%)', end: 'hsl(225, 70%, 15%)' },
+        'ad-campaigns': { tag: '3 КУРС • МАРКЕТИНГ', icon: '◎', start: 'hsl(145, 65%, 28%)', end: 'hsl(200, 65%, 14%)' }
+    };
+
     let allCourses = [];
     let currentController = null;
     let lastFocusedElement = null;
@@ -74,8 +85,34 @@
         const fragment = document.createDocumentFragment();
 
         courses.forEach((course) => {
+            const visual = courseVisuals[course.id] || {
+                tag: 'ДИСЦИПЛІНА',
+                icon: '❖',
+                start: 'hsl(220, 75%, 30%)',
+                end: 'hsl(230, 65%, 15%)'
+            };
+
             const article = document.createElement('article');
             article.className = 'card';
+
+            const banner = document.createElement('div');
+            banner.className = 'card-banner';
+            banner.style.setProperty('--banner-start', visual.start);
+            banner.style.setProperty('--banner-end', visual.end);
+
+            const badge = document.createElement('span');
+            badge.className = 'card-badge';
+            badge.textContent = visual.tag;
+
+            const icon = document.createElement('div');
+            icon.className = 'card-icon';
+            icon.setAttribute('aria-hidden', 'true');
+            icon.textContent = visual.icon;
+
+            banner.append(badge, icon);
+
+            const content = document.createElement('div');
+            content.className = 'card-content';
 
             const title = document.createElement('h3');
             title.textContent = course.title;
@@ -92,10 +129,10 @@
             const statusSpan = document.createElement('span');
             statusSpan.textContent = course.statusLabel;
 
-            const percentSpan = document.createElement('span');
-            percentSpan.textContent = `${course.progress}%`;
+            const percentStrong = document.createElement('strong');
+            percentStrong.textContent = `Виконано ${course.progress}%`;
 
-            progressHeader.append(statusSpan, percentSpan);
+            progressHeader.append(statusSpan, percentStrong);
 
             const track = document.createElement('div');
             track.className = 'progress-track';
@@ -122,7 +159,8 @@
             btn.dataset.courseId = course.id;
 
             footer.append(deadline, btn);
-            article.append(title, desc, progressWrapper, footer);
+            content.append(title, desc, progressWrapper, footer);
+            article.append(banner, content);
             fragment.append(article);
         });
 
