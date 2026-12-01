@@ -1,4 +1,6 @@
 (() => {
+    const STORAGE_KEY = 'web_project_courses_progress_v1';
+
     const cardsContainer = document.getElementById('cards-container');
     const statusContainer = document.getElementById('status-container');
     const statusText = document.getElementById('status-text');
@@ -6,6 +8,7 @@
     const searchInput = document.getElementById('search-input');
     const statusSelect = document.getElementById('status-select');
     const summaryStats = document.getElementById('summary-stats');
+    const resetProgressBtn = document.getElementById('reset-progress-btn');
 
     const modal = document.getElementById('course-modal');
     const modalTitle = document.getElementById('modal-title');
@@ -14,6 +17,8 @@
     const modalDeadline = document.getElementById('modal-deadline');
     const modalDesc = document.getElementById('modal-desc');
     const modalTasks = document.getElementById('modal-tasks');
+    const addTaskForm = document.getElementById('add-task-form');
+    const newTaskInput = document.getElementById('new-task-input');
     const modalCloseBtn = document.getElementById('modal-close');
     const modalOkBtn = document.getElementById('modal-ok-btn');
 
@@ -28,8 +33,71 @@
     };
 
     let allCourses = [];
+    let activeCourseId = null;
     let currentController = null;
     let lastFocusedElement = null;
+
+    // Нормалізація текстових завдань із JSON у структуровані об'єкти { text, done }
+    function normalizeTasks(rawTasks) {
+        return rawTasks.map((item) => {
+            if (typeof item === 'object' && item !== null) return item;
+            const isDone = item.startsWith('✅');
+            const cleanText = item.replace(/^[✅⏳📌]\s*/, '');
+            return { text: cleanText, done: isDone };
+        });
+    }
+
+    // Перерахунок відсотка та статусу курсу на основі чекбоксів
+    function recalculateCourseState(course) {
+        const total = course.taskItems.length;
+        if (total === 0) {
+            course.progress = 0;
+            course.status = 'todo';
+            course.statusLabel = 'Потрібно почати';
+            return;
+        }
+        const completed = course.taskItems.filter((t) => t.done).length;
+        course.progress = Math.round((completed / total) * 100);
+
+        if (course.progress === 100) {
+            course.status = 'done';
+            course.statusLabel = 'Завершено (100%)';
+        } else if (course.progress === 0) {
+            course.status = 'todo';
+            course.statusLabel = 'Потрібно почати';
+        } else {
+            course.status = 'in-progress';
+            course.statusLabel = 'В процесі';
+        }
+    }
+
+    function saveProgressToStorage() {
+        const stateToSave = {};
+        allCourses.forEach((course) => {
+            stateToSave[course.id] = course.taskItems;
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stateToSave));
+    }
+
+    function applySavedProgress(courses) {
+        let savedState = {};
+        try {
+            savedState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+        } catch {
+            savedState = {};
+        }
+
+        return courses.map((course) => {
+            const copy = { ...course };
+            if (Array.isArray(savedState[copy.id])) {
+                copy.taskItems = savedState[copy.id];
+                recalculateCourseState(copy);
+            } else {
+                copy.taskItems = normalizeTasks(copy.tasks || []);
+            }
+            return copy;
+        });
+    }
 
     function restoreFiltersFromURL() {
         const params = new URLSearchParams(window.location.search);
@@ -149,7 +217,8 @@
             const deadline = document.createElement('span');
             deadline.style.fontSize = 'var(--font-size-sm)';
             deadline.style.color = 'var(--color-text-muted)';
-            deadline.textContent = course.progress === 100 ? 'Зараховано' : 'Є завдання';
+            const remainingTasks = course.taskItems.filter((t) => !t.done).length;
+            deadline.textContent = remainingTasks === 0 ? 'Усе виконано' : `Залишилось завдань: ${remainingTasks}`;
 
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -176,7 +245,7 @@
             const matchesSearch =
                 course.title.toLowerCase().includes(query) ||
                 course.shortDesc.toLowerCase().includes(query) ||
-                course.deadline.toLowerCase().includes(query);
+                course.taskItems.some((t) => t.text.toLowerCase().includes(query));
             return matchesStatus && matchesSearch;
         });
 
@@ -200,7 +269,8 @@
                 throw new Error(`HTTP ${response.status}`);
             }
 
-            allCourses = await response.json();
+            const rawCourses = await response.json();
+            allCourses = applySavedProgress(rawCourses);
             updateSummary(allCourses);
             applyFilters();
         } catch (error) {
@@ -210,9 +280,7 @@
         }
     }
 
-    function openModal(course) {
-        lastFocusedElement = document.activeElement;
-
+    function renderModalTasks(course) {
         modalTitle.textContent = course.title;
         modalStatus.textContent = course.statusLabel;
         modalProgress.textContent = course.progress;
@@ -220,23 +288,43 @@
         modalDesc.textContent = course.shortDesc;
 
         modalTasks.innerHTML = '';
-        course.tasks.forEach((taskText) => {
+        course.taskItems.forEach((task, index) => {
             const li = document.createElement('li');
-            li.textContent = taskText;
+            const label = document.createElement('label');
+            label.className = 'task-item-label';
+
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = task.done;
+            checkbox.dataset.taskIndex = String(index);
+
+            const span = document.createElement('span');
+            span.className = task.done ? 'task-item-text is-completed' : 'task-item-text';
+            span.textContent = task.text;
+
+            label.append(checkbox, span);
+            li.append(label);
             modalTasks.append(li);
         });
+    }
 
+    function openModal(course) {
+        lastFocusedElement = document.activeElement;
+        activeCourseId = course.id;
+        renderModalTasks(course);
         modal.hidden = false;
         modalCloseBtn.focus();
     }
 
     function closeModal() {
         modal.hidden = true;
+        activeCourseId = null;
         if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
             lastFocusedElement.focus();
         }
     }
 
+    // Делегування кліків по картках
     cardsContainer.addEventListener('click', (event) => {
         const button = event.target.closest('button[data-course-id]');
         if (!button) return;
@@ -245,6 +333,51 @@
         if (selectedCourse) {
             openModal(selectedCourse);
         }
+    });
+
+    // Делегування зміни стану чекбоксів у модальному вікні
+    modalTasks.addEventListener('change', (event) => {
+        const checkbox = event.target.closest('input[type="checkbox"][data-task-index]');
+        if (!checkbox || !activeCourseId) return;
+
+        const course = allCourses.find((c) => c.id === activeCourseId);
+        if (!course) return;
+
+        const idx = Number(checkbox.dataset.taskIndex);
+        if (course.taskItems[idx]) {
+            course.taskItems[idx].done = checkbox.checked;
+            recalculateCourseState(course);
+            saveProgressToStorage();
+            renderModalTasks(course);
+            updateSummary(allCourses);
+            applyFilters();
+        }
+    });
+
+    // Додавання нового завдання в поточний курс
+    addTaskForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (!activeCourseId) return;
+
+        const text = newTaskInput.value.trim();
+        if (!text) return;
+
+        const course = allCourses.find((c) => c.id === activeCourseId);
+        if (!course) return;
+
+        course.taskItems.push({ text, done: false });
+        recalculateCourseState(course);
+        saveProgressToStorage();
+        newTaskInput.value = '';
+        renderModalTasks(course);
+        updateSummary(allCourses);
+        applyFilters();
+    });
+
+    // Скидання збереженого прогресу до початкового з JSON
+    resetProgressBtn.addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        loadCourses();
     });
 
     modalCloseBtn.addEventListener('click', closeModal);
