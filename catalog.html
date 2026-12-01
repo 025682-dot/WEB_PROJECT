@@ -3,10 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Каталог - WEB_PROJECT</title>
+    <title>Трекер дисциплін - WEB_PROJECT</title>
     <link rel="stylesheet" href="css/tokens.css">
     <link rel="stylesheet" href="css/style.css">
     <script src="js/theme.js" defer></script>
+    <script src="js/catalog.js" defer></script>
 </head>
 <body>
     <div class="site-layout">
@@ -23,45 +24,62 @@
         </header>
 
         <main class="site-main">
-            <h1>Каталог навчальних дисциплін</h1>
-            <div class="cards-grid">
-                <article class="card">
-                    <h3>Вебпрограмування</h3>
-                    <p>Клієнтський стек: верстка HTML5, адаптивний макет на Flexbox і Grid, архітектура дизайн-токенів.</p>
-                    <div class="card-footer">
-                        <span>32 години</span>
-                        <button class="btn-primary" type="button">Деталі</button>
-                    </div>
-                </article>
+            <h1>Трекер навчальних дисциплін</h1>
 
-                <article class="card">
-                    <h3>Системи контролю версій</h3>
-                    <p>Робота зі сховищами Git, командні гілки, злиття та хостинг сторінок на GitHub Pages.</p>
-                    <div class="card-footer">
-                        <span>16 годин</span>
-                        <button class="btn-primary" type="button">Деталі</button>
-                    </div>
-                </article>
-
-                <article class="card">
-                    <h3>Бази даних</h3>
-                    <p>Проєктування реляційних структур, нормалізація, складання оптимізованих SQL-запитів.</p>
-                    <div class="card-footer">
-                        <span>48 годин</span>
-                        <button class="btn-primary" type="button">Деталі</button>
-                    </div>
-                </article>
+            <div class="catalog-controls">
+                <div class="control-group">
+                    <label for="search-input" class="visually-hidden">Пошук дисципліни</label>
+                    <input type="search" id="search-input" placeholder="Пошук предмета або завдання...">
+                </div>
+                <div class="control-group">
+                    <label for="status-select" class="visually-hidden">Фільтр за статусом</label>
+                    <select id="status-select">
+                        <option value="all">Усі дисципліни (7)</option>
+                        <option value="in-progress">В процесі (потрібно здати)</option>
+                        <option value="todo">Не розпочато (0%)</option>
+                        <option value="done">Закрито на 100%</option>
+                    </select>
+                </div>
             </div>
+
+            <div id="status-container" class="status-box" aria-live="polite" hidden>
+                <p id="status-text"></p>
+                <button id="retry-btn" class="btn-primary" type="button" hidden>Спробувати ще раз</button>
+            </div>
+
+            <div id="cards-container" class="cards-grid"></div>
         </main>
 
         <aside class="site-sidebar">
-            <h3>Фільтр модулів</h3>
-            <p>Відображено активні курси змістового модуля 1.</p>
+            <h3>Зведення сесії</h3>
+            <p id="summary-stats">Завантаження статистики...</p>
+            <p style="margin-top: 0.75rem; font-size: var(--font-size-sm); color: var(--color-text-muted);">
+                Натисніть «Деталі» на будь-якій картці, щоб переглянути чекліст завдань.
+            </p>
         </aside>
 
         <footer class="site-footer">
             <p>&copy; 2026 Навчальний проєкт. Херсонський державний університет.</p>
         </footer>
+    </div>
+
+    <div id="course-modal" class="modal-backdrop" hidden>
+        <div class="modal-window" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <div class="modal-header">
+                <h2 id="modal-title">Назва дисципліни</h2>
+                <button id="modal-close" class="modal-close-btn" type="button" aria-label="Закрити вікно">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-meta"><strong>Статус:</strong> <span id="modal-status"></span> (<span id="modal-progress"></span>%)</p>
+                <p class="modal-meta"><strong>Поточний фокус:</strong> <span id="modal-deadline"></span></p>
+                <p id="modal-desc"></p>
+                <h3 style="font-size: var(--font-size-base); margin-top: 0.5rem;">Чекліст завдань:</h3>
+                <ul id="modal-tasks" class="modal-task-list"></ul>
+            </div>
+            <div class="modal-footer">
+                <button id="modal-ok-btn" class="btn-primary" type="button">Закрити</button>
+            </div>
+        </div>
     </div>
 </body>
 </html>
