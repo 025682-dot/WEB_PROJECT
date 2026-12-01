@@ -17,7 +17,6 @@
     const modalCloseBtn = document.getElementById('modal-close');
     const modalOkBtn = document.getElementById('modal-ok-btn');
 
-    // Унікальне графічне оформлення банерів для кожної дисципліни
     const courseVisuals = {
         'web-prog': { tag: '3 КУРС • FRONTEND', icon: '</>', start: 'hsl(220, 82%, 34%)', end: 'hsl(245, 70%, 16%)' },
         'algo-ds': { tag: '3 КУРС • PYTHON', icon: 'λ', start: 'hsl(205, 85%, 30%)', end: 'hsl(225, 75%, 14%)' },
