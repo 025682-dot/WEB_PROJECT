@@ -54,8 +54,11 @@
             <h3>Зведення сесії</h3>
             <p id="summary-stats">Завантаження статистики...</p>
             <p style="margin-top: 0.75rem; font-size: var(--font-size-sm); color: var(--color-text-muted);">
-                Натисніть «Деталі» на будь-якій картці, щоб переглянути чекліст завдань.
+                Відкрийте «Деталі» на картці, щоб відмічати виконані завдання або додавати нові. Усі зміни зберігаються автоматично.
             </p>
+            <button id="reset-progress-btn" class="btn-secondary" type="button" style="margin-top: 1rem; width: 100%;">
+                Скинути прогрес до початкового
+            </button>
         </aside>
 
         <footer class="site-footer">
@@ -75,9 +78,14 @@
                 <p id="modal-desc"></p>
                 <h3 style="font-size: var(--font-size-base); margin-top: 0.5rem;">Чекліст завдань:</h3>
                 <ul id="modal-tasks" class="modal-task-list"></ul>
+                <form id="add-task-form" class="add-task-form">
+                    <label for="new-task-input" class="visually-hidden">Нове завдання</label>
+                    <input type="text" id="new-task-input" placeholder="Додати нове завдання або дедлайн..." required>
+                    <button type="submit" class="btn-primary">Додати</button>
+                </form>
             </div>
             <div class="modal-footer">
-                <button id="modal-ok-btn" class="btn-primary" type="button">Закрити</button>
+                <button id="modal-ok-btn" class="btn-primary" type="button">Готово</button>
             </div>
         </div>
     </div>
