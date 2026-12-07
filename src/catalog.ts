@@ -19,13 +19,48 @@ const DEFAULT_VISUAL: CourseVisualConfig = {
 };
 
 const courseVisuals: Readonly<Record<string, CourseVisualConfig>> = {
-  'web-prog': { tag: 'WEB / JS', icon: '⚡', start: 'hsl(222, 85%, 52%)', end: 'hsl(258, 82%, 60%)' },
-  'algo-ds': { tag: 'PYTHON / CS', icon: '🧩', start: 'hsl(198, 86%, 44%)', end: 'hsl(224, 82%, 56%)' },
-  'info-wars': { tag: 'БЕЗПЕКА', icon: '🛡️', start: 'hsl(345, 78%, 50%)', end: 'hsl(18, 85%, 54%)' },
-  'ad-creatives-4': { tag: 'КРЕАТИВ', icon: '🎨', start: 'hsl(276, 76%, 54%)', end: 'hsl(322, 82%, 56%)' },
-  'internet-marketing': { tag: 'МАРКЕТИНГ', icon: '📈', start: 'hsl(156, 74%, 38%)', end: 'hsl(186, 82%, 44%)' },
-  'career-skills': { tag: 'КАР’ЄРА', icon: '🚀', start: 'hsl(32, 90%, 48%)', end: 'hsl(12, 86%, 54%)' },
-  'ad-campaigns': { tag: 'КАМПАНІЇ', icon: '🎯', start: 'hsl(245, 76%, 54%)', end: 'hsl(204, 86%, 50%)' }
+  'web-prog': {
+    tag: 'WEB / JS',
+    icon: '⚡',
+    start: 'hsl(222, 85%, 52%)',
+    end: 'hsl(258, 82%, 60%)'
+  },
+  'algo-ds': {
+    tag: 'PYTHON / CS',
+    icon: '🧩',
+    start: 'hsl(198, 86%, 44%)',
+    end: 'hsl(224, 82%, 56%)'
+  },
+  'info-wars': {
+    tag: 'БЕЗПЕКА',
+    icon: '🛡️',
+    start: 'hsl(345, 78%, 50%)',
+    end: 'hsl(18, 85%, 54%)'
+  },
+  'ad-creatives-4': {
+    tag: 'КРЕАТИВ',
+    icon: '🎨',
+    start: 'hsl(276, 76%, 54%)',
+    end: 'hsl(322, 82%, 56%)'
+  },
+  'internet-marketing': {
+    tag: 'МАРКЕТИНГ',
+    icon: '📈',
+    start: 'hsl(156, 74%, 38%)',
+    end: 'hsl(186, 82%, 44%)'
+  },
+  'career-skills': {
+    tag: 'КАР’ЄРА',
+    icon: '🚀',
+    start: 'hsl(32, 90%, 48%)',
+    end: 'hsl(12, 86%, 54%)'
+  },
+  'ad-campaigns': {
+    tag: 'КАМПАНІЇ',
+    icon: '🎯',
+    start: 'hsl(245, 76%, 54%)',
+    end: 'hsl(204, 86%, 50%)'
+  }
 };
 
 function getElement<T extends HTMLElement>(id: string, ctor: { new (): T }): T {
@@ -62,7 +97,9 @@ let lastFocusedElement: HTMLElement | null = null;
 let activeAbortController: AbortController | null = null;
 
 function isCourseFilterStatus(value: string): value is CourseFilterStatus {
-  return value === 'all' || value === 'in-progress' || value === 'not-started' || value === 'completed';
+  return (
+    value === 'all' || value === 'in-progress' || value === 'not-started' || value === 'completed'
+  );
 }
 
 function normalizeTask(rawTask: string): CourseTask {
@@ -70,7 +107,7 @@ function normalizeTask(rawTask: string): CourseTask {
   if (trimmed.startsWith('✅')) {
     return { text: trimmed.replace(/^✅\s*/, ''), done: true };
   }
-  return { text: trimmed.replace(/^[⏳📌]\s*/, ''), done: false };
+  return { text: trimmed.replace(/^(?:⏳|📌)s*/u, ''), done: false };
 }
 
 function recalculateCourseState(course: Course): void {
@@ -113,7 +150,9 @@ function applySavedProgress(rawCourses: RawCourseData[]): Course[] {
   const saved = loadProgressFromStorage();
   return rawCourses.map((raw) => {
     const savedTasks = saved[raw.id];
-    const tasks: CourseTask[] = savedTasks ? savedTasks.map((t) => ({ ...t })) : raw.tasks.map(normalizeTask);
+    const tasks: CourseTask[] = savedTasks
+      ? savedTasks.map((t) => ({ ...t }))
+      : raw.tasks.map(normalizeTask);
     const course: Course = {
       id: raw.id,
       title: raw.title,
@@ -155,7 +194,10 @@ function syncUrlFromControls(): void {
   }
 
   const queryString = params.toString();
-  const newUrl = queryString.length > 0 ? `${window.location.pathname}?${queryString}` : window.location.pathname;
+  const newUrl =
+    queryString.length > 0
+      ? `${window.location.pathname}?${queryString}`
+      : window.location.pathname;
   window.history.replaceState(null, '', newUrl);
 }
 
@@ -369,7 +411,8 @@ function renderModalTasks(course: Course): void {
 
 function openCourseModal(course: Course): void {
   activeCourseId = course.id;
-  lastFocusedElement = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  lastFocusedElement =
+    document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
   modalTitle.textContent = course.title;
   modalDeadline.textContent = course.deadline;
