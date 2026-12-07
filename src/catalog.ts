@@ -1,117 +1,75 @@
-import type {
-  Course,
-  CourseFilterStatus,
-  CourseTask,
-  CourseVisualConfig,
-  LoadState,
-  RawCourseData,
-  StoredProgressMap
-} from './types/course';
+import type { Course, CourseStatus, CourseTask, RawCourseData, StoredProgressMap } from './types/course';
 import { parseCoursesResponse, parseStoredProgress } from './validation';
 
 const STORAGE_KEY = 'web_project_courses_progress_v1';
 
-const DEFAULT_VISUAL: CourseVisualConfig = {
-  tag: 'КУРС',
-  icon: '📘',
-  start: 'hsl(220, 70%, 50%)',
-  end: 'hsl(250, 75%, 60%)'
-};
-
-const courseVisuals: Readonly<Record<string, CourseVisualConfig>> = {
-  'web-prog': {
-    tag: 'WEB / JS',
-    icon: '⚡',
-    start: 'hsl(222, 85%, 52%)',
-    end: 'hsl(258, 82%, 60%)'
-  },
-  'algo-ds': {
-    tag: 'PYTHON / CS',
-    icon: '🧩',
-    start: 'hsl(198, 86%, 44%)',
-    end: 'hsl(224, 82%, 56%)'
-  },
-  'info-wars': {
-    tag: 'БЕЗПЕКА',
-    icon: '🛡️',
-    start: 'hsl(345, 78%, 50%)',
-    end: 'hsl(18, 85%, 54%)'
-  },
-  'ad-creatives-4': {
-    tag: 'КРЕАТИВ',
-    icon: '🎨',
-    start: 'hsl(276, 76%, 54%)',
-    end: 'hsl(322, 82%, 56%)'
-  },
-  'internet-marketing': {
-    tag: 'МАРКЕТИНГ',
-    icon: '📈',
-    start: 'hsl(156, 74%, 38%)',
-    end: 'hsl(186, 82%, 44%)'
-  },
-  'career-skills': {
-    tag: 'КАР’ЄРА',
-    icon: '🚀',
-    start: 'hsl(32, 90%, 48%)',
-    end: 'hsl(12, 86%, 54%)'
-  },
-  'ad-campaigns': {
-    tag: 'КАМПАНІЇ',
-    icon: '🎯',
-    start: 'hsl(245, 76%, 54%)',
-    end: 'hsl(204, 86%, 50%)'
-  }
-};
-
-function getElement<T extends HTMLElement>(id: string, ctor: { new (): T }): T {
+function getElement<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
-  if (!(el instanceof ctor)) {
-    throw new Error(`Обов’язковий елемент #${id} не знайдено в DOM.`);
+  if (!el) {
+    throw new Error(`Елемент із id="${id}" не знайдено в DOM.`);
   }
-  return el;
+  return el as T;
 }
 
-const cardsContainer = getElement('cards-container', HTMLElement);
-const statusBox = getElement('status-container', HTMLElement);
-const statusText = getElement('status-text', HTMLElement);
-const retryBtn = getElement('retry-btn', HTMLButtonElement);
-const resetProgressBtn = getElement('reset-progress-btn', HTMLButtonElement);
-const searchInput = getElement('search-input', HTMLInputElement);
-const statusSelect = getElement('status-select', HTMLSelectElement);
-const sessionStats = getElement('summary-stats', HTMLElement);
+const cardsContainer = getElement<HTMLElement>('cards-container');
+const statusContainer = getElement<HTMLElement>('status-container');
+const statusText = getElement<HTMLElement>('status-text');
+const retryBtn = getElement<HTMLButtonElement>('retry-btn');
+const searchInput = getElement<HTMLInputElement>('search-input');
+const statusSelect = getElement<HTMLSelectElement>('status-select');
+const summaryStats = getElement<HTMLElement>('summary-stats');
+const resetProgressBtn = getElement<HTMLButtonElement>('reset-progress-btn');
 
-const modal = getElement('course-modal', HTMLElement);
-const modalCloseBtn = getElement('modal-close', HTMLButtonElement);
-const modalTitle = getElement('modal-title', HTMLElement);
-const modalStatus = getElement('modal-status', HTMLElement);
-const modalDeadline = getElement('modal-deadline', HTMLElement);
-const modalProgress = getElement('modal-progress', HTMLElement);
-const modalDesc = getElement('modal-desc', HTMLElement);
-const modalTasksList = getElement('modal-tasks', HTMLUListElement);
-const addTaskForm = getElement('add-task-form', HTMLFormElement);
-const newTaskInput = getElement('new-task-input', HTMLInputElement);
+const modal = getElement<HTMLElement>('course-modal');
+const modalTitle = getElement<HTMLElement>('modal-title');
+const modalStatus = getElement<HTMLElement>('modal-status');
+const modalProgress = getElement<HTMLElement>('modal-progress');
+const modalDeadline = getElement<HTMLElement>('modal-deadline');
+const modalDesc = getElement<HTMLElement>('modal-desc');
+const modalTasks = getElement<HTMLElement>('modal-tasks');
+const addTaskForm = getElement<HTMLFormElement>('add-task-form');
+const newTaskInput = getElement<HTMLInputElement>('new-task-input');
+const modalCloseBtn = getElement<HTMLButtonElement>('modal-close');
+const modalOkBtn = getElement<HTMLButtonElement>('modal-ok-btn');
+
+interface CourseVisual {
+  tag: string;
+  icon: string;
+  start: string;
+  end: string;
+}
+
+const courseVisuals: Record<string, CourseVisual> = {
+  'web-prog': { tag: '3 КУРС • FRONTEND', icon: '</>', start: 'hsl(220, 82%, 34%)', end: 'hsl(245, 70%, 16%)' },
+  'algo-ds': { tag: '3 КУРС • PYTHON', icon: 'λ', start: 'hsl(205, 85%, 30%)', end: 'hsl(225, 75%, 14%)' },
+  'info-wars': { tag: '3 КУРС • БЕЗПЕКА', icon: '◈', start: 'hsl(32, 85%, 36%)', end: 'hsl(220, 60%, 16%)' },
+  'ad-creatives-4': { tag: '4 КУРС • МЕДІА', icon: '✦', start: 'hsl(265, 68%, 35%)', end: 'hsl(230, 65%, 15%)' },
+  'internet-marketing': { tag: '3 КУРС • АНАЛІТИКА', icon: '↗', start: 'hsl(160, 72%, 28%)', end: 'hsl(210, 65%, 14%)' },
+  'career-skills': { tag: '3 КУРС • SOFT SKILLS', icon: '★', start: 'hsl(190, 78%, 30%)', end: 'hsl(225, 70%, 15%)' },
+  'ad-campaigns': { tag: '3 КУРС • МАРКЕТИНГ', icon: '◉', start: 'hsl(145, 65%, 28%)', end: 'hsl(200, 65%, 14%)' },
+};
 
 let allCourses: Course[] = [];
 let activeCourseId: string | null = null;
+let currentController: AbortController | null = null;
 let lastFocusedElement: HTMLElement | null = null;
-let activeAbortController: AbortController | null = null;
 
-function isCourseFilterStatus(value: string): value is CourseFilterStatus {
-  return (
-    value === 'all' || value === 'in-progress' || value === 'not-started' || value === 'completed'
-  );
+function normalizeTasks(rawTasks: string[]): CourseTask[] {
+  return rawTasks.map((item) => {
+    const isDone = item.startsWith('☑');
+    const cleanText = item.replace(/^[☑⏳📌]\s*/u, '');
+    return { text: cleanText, done: isDone };
+  });
 }
 
-function normalizeTask(rawTask: string): CourseTask {
-  const trimmed = rawTask.trim();
-  if (trimmed.startsWith('✅')) {
-    return { text: trimmed.replace(/^✅\s*/, ''), done: true };
-  }
-  return { text: trimmed.replace(/^(?:⏳|📌)s*/u, ''), done: false };
+function getStatusLabel(status: CourseStatus, progress: number): string {
+  if (status === 'completed' || progress === 100) return 'Завершено (100%)';
+  if (status === 'not-started' || progress === 0) return 'Потрібно почати';
+  return 'В процесі';
 }
 
 function recalculateCourseState(course: Course): void {
-  const total = course.tasks.length;
+  const total = course.taskItems.length;
   if (total === 0) {
     course.progress = 0;
     course.status = 'not-started';
@@ -119,8 +77,8 @@ function recalculateCourseState(course: Course): void {
     return;
   }
 
-  const doneCount = course.tasks.filter((task) => task.done).length;
-  course.progress = Math.round((doneCount / total) * 100);
+  const completed = course.taskItems.filter((t) => t.done).length;
+  course.progress = Math.round((completed / total) * 100);
 
   if (course.progress === 100) {
     course.status = 'completed';
@@ -137,145 +95,112 @@ function recalculateCourseState(course: Course): void {
 function saveProgressToStorage(): void {
   const payload: StoredProgressMap = {};
   for (const course of allCourses) {
-    payload[course.id] = course.tasks;
+    payload[course.id] = course.taskItems;
   }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
 }
 
-function loadProgressFromStorage(): StoredProgressMap {
-  return parseStoredProgress(localStorage.getItem(STORAGE_KEY));
-}
-
-function applySavedProgress(rawCourses: RawCourseData[]): Course[] {
-  const saved = loadProgressFromStorage();
-  return rawCourses.map((raw) => {
-    const savedTasks = saved[raw.id];
-    const tasks: CourseTask[] = savedTasks
-      ? savedTasks.map((t) => ({ ...t }))
-      : raw.tasks.map(normalizeTask);
-    const course: Course = {
-      id: raw.id,
-      title: raw.title,
-      status: raw.status,
-      statusLabel: raw.statusLabel,
-      progress: raw.progress,
-      deadline: raw.deadline,
-      shortDesc: raw.shortDesc,
-      tasks
-    };
-    recalculateCourseState(course);
-    return course;
-  });
-}
-
-function syncControlsFromUrl(): void {
+function restoreFiltersFromURL(): void {
   const params = new URLSearchParams(window.location.search);
-  const queryParam = params.get('q');
-  const statusParam = params.get('status');
+  const query = params.get('q');
+  const status = params.get('status');
 
-  if (queryParam !== null) {
-    searchInput.value = queryParam;
+  if (query) {
+    searchInput.value = query;
   }
-  if (statusParam !== null && isCourseFilterStatus(statusParam)) {
-    statusSelect.value = statusParam;
+  if (status && ['all', 'in-progress', 'todo', 'done', 'not-started', 'completed'].includes(status)) {
+    statusSelect.value = status;
   }
 }
 
-function syncUrlFromControls(): void {
-  const params = new URLSearchParams();
+function syncFiltersToURL(): void {
+  const url = new URL(window.location.href);
   const query = searchInput.value.trim();
   const status = statusSelect.value;
 
-  if (query.length > 0) {
-    params.set('q', query);
-  }
-  if (status !== 'all') {
-    params.set('status', status);
+  if (query) {
+    url.searchParams.set('q', query);
+  } else {
+    url.searchParams.delete('q');
   }
 
-  const queryString = params.toString();
-  const newUrl =
-    queryString.length > 0
-      ? `${window.location.pathname}?${queryString}`
-      : window.location.pathname;
-  window.history.replaceState(null, '', newUrl);
+  if (status !== 'all') {
+    url.searchParams.set('status', status);
+  } else {
+    url.searchParams.delete('status');
+  }
+
+  window.history.replaceState({}, '', url);
 }
 
-function updateSessionSummary(): void {
+function updateSummaryStats(): void {
   const total = allCourses.length;
-  if (total === 0) {
-    sessionStats.textContent = 'Дані про дисципліни відсутні.';
-    return;
-  }
-
   const completed = allCourses.filter((c) => c.status === 'completed').length;
   const inProgress = allCourses.filter((c) => c.status === 'in-progress').length;
-  const avgProgress = Math.round(allCourses.reduce((sum, c) => sum + c.progress, 0) / total);
+  const avgProgress =
+    total > 0 ? Math.round(allCourses.reduce((sum, c) => sum + c.progress, 0) / total) : 0;
 
-  sessionStats.textContent = `Закрито: ${completed} із ${total} • В роботі: ${inProgress} • Середній прогрес: ${avgProgress}%`;
+  summaryStats.textContent = `Закрито: ${completed} із ${total} • В роботі: ${inProgress} • Середній прогрес: ${avgProgress}%`;
 }
 
-function renderState(state: LoadState): void {
-  if (state.status === 'loading') {
-    cardsContainer.innerHTML = '';
-    statusBox.hidden = false;
-    statusText.textContent = 'Завантаження дисциплін...';
-    retryBtn.hidden = true;
-    return;
-  }
+function showStatusMessage(message: string, isError = false): void {
+  statusText.textContent = message;
+  statusContainer.hidden = false;
+  retryBtn.hidden = !isError;
+}
 
-  if (state.status === 'empty') {
-    cardsContainer.innerHTML = '';
-    statusBox.hidden = false;
-    statusText.textContent = state.message;
-    retryBtn.hidden = true;
-    return;
-  }
-
-  if (state.status === 'error') {
-    cardsContainer.innerHTML = '';
-    statusBox.hidden = false;
-    statusText.textContent = state.message;
-    retryBtn.hidden = false;
-    return;
-  }
-
-  statusBox.hidden = true;
+function hideStatus(): void {
+  statusContainer.hidden = true;
   retryBtn.hidden = true;
-  cardsContainer.innerHTML = '';
+}
 
+function renderCards(courses: Course[]): void {
+  cardsContainer.replaceChildren();
+
+  if (courses.length === 0) {
+    showStatusMessage('За вашим запитом дисциплін не знайдено.', false);
+    return;
+  }
+
+  hideStatus();
   const fragment = document.createDocumentFragment();
 
-  for (const course of state.courses) {
-    const visual = courseVisuals[course.id] ?? DEFAULT_VISUAL;
+  for (const course of courses) {
+    const visual: CourseVisual = courseVisuals[course.id] ?? {
+      tag: 'КУРС',
+      icon: '◈',
+      start: 'hsl(220, 75%, 32%)',
+      end: 'hsl(240, 65%, 16%)',
+    };
 
     const article = document.createElement('article');
-    article.className = 'course-card';
+    article.className = 'card';
 
     const banner = document.createElement('div');
-    banner.className = 'course-banner';
-    banner.style.background = `linear-gradient(135deg, ${visual.start}, ${visual.end})`;
+    banner.className = 'card-banner';
+    banner.style.setProperty('--banner-start', visual.start);
+    banner.style.setProperty('--banner-end', visual.end);
 
-    const tag = document.createElement('span');
-    tag.className = 'course-tag';
-    tag.textContent = visual.tag;
+    const badge = document.createElement('span');
+    badge.className = 'card-badge';
+    badge.textContent = visual.tag;
 
-    const icon = document.createElement('span');
-    icon.className = 'course-icon';
+    const icon = document.createElement('div');
+    icon.className = 'card-icon';
     icon.setAttribute('aria-hidden', 'true');
     icon.textContent = visual.icon;
 
-    banner.append(tag, icon);
+    banner.append(badge, icon);
 
-    const content = document.createElement('div');
-    content.className = 'course-content';
+    const body = document.createElement('div');
+    body.className = 'card-body';
 
     const title = document.createElement('h3');
-    title.className = 'course-title';
+    title.className = 'card-title';
     title.textContent = course.title;
 
     const desc = document.createElement('p');
-    desc.className = 'course-desc';
+    desc.className = 'card-desc';
     desc.textContent = course.shortDesc;
 
     const progressWrapper = document.createElement('div');
@@ -287,246 +212,235 @@ function renderState(state: LoadState): void {
     const statusSpan = document.createElement('span');
     statusSpan.textContent = course.statusLabel;
 
-    const percentSpan = document.createElement('span');
-    percentSpan.textContent = `${course.progress}%`;
+    const percentStrong = document.createElement('strong');
+    percentStrong.textContent = `Виконано ${course.progress}%`;
 
-    progressHeader.append(statusSpan, percentSpan);
+    progressHeader.append(statusSpan, percentStrong);
 
     const track = document.createElement('div');
     track.className = 'progress-track';
 
     const fill = document.createElement('div');
-    fill.className = 'progress-fill';
+    fill.className = `progress-fill ${course.progress === 100 ? 'is-done' : 'progress-fill'}`;
     fill.style.width = `${course.progress}%`;
-    fill.style.background = `linear-gradient(90deg, ${visual.start}, ${visual.end})`;
 
-    track.append(fill);
+    track.appendChild(fill);
     progressWrapper.append(progressHeader, track);
 
     const footer = document.createElement('div');
     footer.className = 'card-footer';
 
-    const badge = document.createElement('span');
-    badge.className = `badge badge--${course.status}`;
-    badge.textContent = course.status === 'completed' ? 'Зараховано' : 'Є завдання';
+    const deadlineSpan = document.createElement('span');
+    deadlineSpan.className = 'card-deadline';
+    const remaining = course.taskItems.filter((t) => !t.done).length;
+    deadlineSpan.textContent = remaining === 0 ? 'Усе виконано' : `Залишилось завдань: ${remaining}`;
 
     const detailsBtn = document.createElement('button');
     detailsBtn.type = 'button';
-    detailsBtn.className = 'btn btn--primary';
+    detailsBtn.className = 'btn btn-primary';
     detailsBtn.textContent = 'Деталі';
     detailsBtn.dataset.courseId = course.id;
 
-    footer.append(badge, detailsBtn);
-    content.append(title, desc, progressWrapper, footer);
-    article.append(banner, content);
-    fragment.append(article);
+    footer.append(deadlineSpan, detailsBtn);
+    body.append(title, desc, progressWrapper, footer);
+    article.append(banner, body);
+    fragment.appendChild(article);
   }
 
-  cardsContainer.append(fragment);
+  cardsContainer.appendChild(fragment);
+}
+
+function normalizeFilterStatus(rawStatus: string): CourseStatus | 'all' {
+  if (rawStatus === 'todo' || rawStatus === 'not-started') return 'not-started';
+  if (rawStatus === 'done' || rawStatus === 'completed') return 'completed';
+  if (rawStatus === 'in-progress') return 'in-progress';
+  return 'all';
 }
 
 function applyFilters(): void {
   const query = searchInput.value.trim().toLowerCase();
-  const selectedStatus = isCourseFilterStatus(statusSelect.value) ? statusSelect.value : 'all';
+  const selectedStatus = normalizeFilterStatus(statusSelect.value);
+
+  syncFiltersToURL();
 
   const filtered = allCourses.filter((course) => {
     const matchesStatus = selectedStatus === 'all' || course.status === selectedStatus;
     const matchesQuery =
-      query.length === 0 ||
+      query === '' ||
       course.title.toLowerCase().includes(query) ||
       course.shortDesc.toLowerCase().includes(query) ||
-      course.tasks.some((task) => task.text.toLowerCase().includes(query));
+      course.taskItems.some((t) => t.text.toLowerCase().includes(query));
 
     return matchesStatus && matchesQuery;
   });
 
-  if (filtered.length === 0) {
-    renderState({ status: 'empty', message: 'За вашим запитом дисциплін не знайдено.' });
-    return;
-  }
-
-  renderState({ status: 'success', courses: filtered });
+  renderCards(filtered);
 }
 
-async function fetchCourses(): Promise<void> {
-  if (activeAbortController) {
-    activeAbortController.abort();
+async function loadCourses(): Promise<void> {
+  if (currentController) {
+    currentController.abort();
   }
-  activeAbortController = new AbortController();
+  currentController = new AbortController();
 
-  renderState({ status: 'loading' });
+  showStatusMessage('Завантаження даних дисциплін...', false);
 
   try {
     const dataUrl = `${import.meta.env.BASE_URL}data/courses.json`;
-    const response = await fetch(dataUrl, { signal: activeAbortController.signal });
+    const response = await fetch(dataUrl, {
+      signal: currentController.signal,
+    });
 
     if (!response.ok) {
-      throw new Error(`Помилка HTTP: ${response.status}`);
+      throw new Error(`HTTP error ${response.status}`);
     }
 
     const rawJson: unknown = await response.json();
-    const validatedCourses = parseCoursesResponse(rawJson);
+    const rawData: RawCourseData[] = parseCoursesResponse(rawJson);
+    const savedMap = parseStoredProgress(localStorage.getItem(STORAGE_KEY));
 
-    allCourses = applySavedProgress(validatedCourses);
-    updateSessionSummary();
+    allCourses = rawData.map((item) => {
+      const taskItems = savedMap[item.id] ?? normalizeTasks(item.tasks);
+      const course: Course = {
+        ...item,
+        statusLabel: getStatusLabel(item.status, item.progress),
+        taskItems,
+      };
+      recalculateCourseState(course);
+      return course;
+    });
+
+    updateSummaryStats();
     applyFilters();
   } catch (error: unknown) {
-    if (error instanceof DOMException && error.name === 'AbortError') {
-      return;
-    }
-    const reason = error instanceof Error ? error.message : 'Невідома помилка мережі';
-    renderState({
-      status: 'error',
-      message: `Не вдалося завантажити список дисциплін (${reason}). Спробуйте ще раз.`
-    });
+    if (error instanceof DOMException && error.name === 'AbortError') return;
+    const msg = error instanceof Error ? error.message : 'Невідома помилка';
+    showStatusMessage(`Не вдалося завантажити список дисциплін (${msg}). Перевірте підключення.`, true);
   }
 }
 
 function renderModalTasks(course: Course): void {
   modalStatus.textContent = course.statusLabel;
-  modalProgress.textContent = `${course.progress}%`;
-  modalTasksList.innerHTML = '';
+  modalProgress.textContent = `Прогрес: ${course.progress}%`;
+  modalDeadline.textContent = course.deadline;
 
-  course.tasks.forEach((task, index) => {
+  modalTasks.replaceChildren();
+  course.taskItems.forEach((task, index) => {
     const li = document.createElement('li');
-    li.className = 'task-item';
+    li.className = 'modal-task-item';
 
     const label = document.createElement('label');
-    label.className = 'task-label';
+    label.className = 'task-checkbox-label';
 
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.checked = task.done;
     checkbox.dataset.taskIndex = String(index);
 
-    const textSpan = document.createElement('span');
-    textSpan.className = task.done ? 'task-text task-text--done' : 'task-text';
-    textSpan.textContent = task.text;
+    const span = document.createElement('span');
+    span.className = task.done ? 'task-text is-completed' : 'task-text';
+    span.textContent = task.text;
 
-    label.append(checkbox, textSpan);
-    li.append(label);
-    modalTasksList.append(li);
+    label.append(checkbox, span);
+    li.appendChild(label);
+    modalTasks.appendChild(li);
   });
 }
 
-function openCourseModal(course: Course): void {
+function openModal(course: Course): void {
   activeCourseId = course.id;
-  lastFocusedElement =
-    document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  lastFocusedElement = document.activeElement as HTMLElement | null;
 
   modalTitle.textContent = course.title;
-  modalDeadline.textContent = course.deadline;
   modalDesc.textContent = course.shortDesc;
   renderModalTasks(course);
 
   modal.hidden = false;
+  document.body.style.overflow = 'hidden';
   modalCloseBtn.focus();
 }
 
-function closeCourseModal(): void {
+function closeModal(): void {
   modal.hidden = true;
+  document.body.style.overflow = '';
   activeCourseId = null;
-  if (lastFocusedElement) {
+  if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
     lastFocusedElement.focus();
   }
 }
 
 cardsContainer.addEventListener('click', (event: MouseEvent) => {
-  const target = event.target;
-  if (!(target instanceof HTMLElement)) {
-    return;
-  }
+  const target = event.target as HTMLElement | null;
+  const btn = target?.closest<HTMLButtonElement>('button[data-course-id]');
+  if (!btn) return;
 
-  const button = target.closest('button[data-course-id]');
-  if (!(button instanceof HTMLButtonElement)) {
-    return;
-  }
-
-  const courseId = button.dataset.courseId;
-  const course = allCourses.find((item) => item.id === courseId);
+  const course = allCourses.find((item) => item.id === btn.dataset.courseId);
   if (course) {
-    openCourseModal(course);
+    openModal(course);
   }
 });
 
-modalTasksList.addEventListener('change', (event: Event) => {
-  const target = event.target;
-  if (!(target instanceof HTMLInputElement) || target.type !== 'checkbox') {
-    return;
-  }
+modalTasks.addEventListener('change', (event: Event) => {
+  const target = event.target as HTMLInputElement | null;
+  if (!target || target.type !== 'checkbox' || activeCourseId === null) return;
 
-  const course = allCourses.find((item) => item.id === activeCourseId);
-  if (!course) {
-    return;
-  }
+  const course = allCourses.find((c) => c.id === activeCourseId);
+  if (!course) return;
 
   const index = Number(target.dataset.taskIndex);
-  const task = course.tasks[index];
-  if (!task) {
-    return;
+  const task = course.taskItems[index];
+  if (task) {
+    task.done = target.checked;
+    recalculateCourseState(course);
+    saveProgressToStorage();
+    renderModalTasks(course);
+    updateSummaryStats();
+    applyFilters();
   }
-
-  task.done = target.checked;
-  recalculateCourseState(course);
-  saveProgressToStorage();
-  renderModalTasks(course);
-  updateSessionSummary();
-  applyFilters();
 });
 
 addTaskForm.addEventListener('submit', (event: SubmitEvent) => {
   event.preventDefault();
-  const course = allCourses.find((item) => item.id === activeCourseId);
-  if (!course) {
-    return;
-  }
+  if (activeCourseId === null) return;
 
   const text = newTaskInput.value.trim();
-  if (text.length === 0) {
-    return;
+  if (!text) return;
+
+  const course = allCourses.find((c) => c.id === activeCourseId);
+  if (course) {
+    course.taskItems.push({ text, done: false });
+    newTaskInput.value = '';
+    recalculateCourseState(course);
+    saveProgressToStorage();
+    renderModalTasks(course);
+    updateSummaryStats();
+    applyFilters();
   }
-
-  course.tasks.push({ text, done: false });
-  newTaskInput.value = '';
-  recalculateCourseState(course);
-  saveProgressToStorage();
-  renderModalTasks(course);
-  updateSessionSummary();
-  applyFilters();
-});
-
-searchInput.addEventListener('input', () => {
-  syncUrlFromControls();
-  applyFilters();
-});
-
-statusSelect.addEventListener('change', () => {
-  syncUrlFromControls();
-  applyFilters();
-});
-
-retryBtn.addEventListener('click', () => {
-  void fetchCourses();
 });
 
 resetProgressBtn.addEventListener('click', () => {
   localStorage.removeItem(STORAGE_KEY);
-  void fetchCourses();
+  void loadCourses();
 });
 
-modalCloseBtn.addEventListener('click', closeCourseModal);
+modalCloseBtn.addEventListener('click', closeModal);
+modalOkBtn.addEventListener('click', closeModal);
 
 modal.addEventListener('click', (event: MouseEvent) => {
   if (event.target === modal) {
-    closeCourseModal();
+    closeModal();
   }
 });
 
 document.addEventListener('keydown', (event: KeyboardEvent) => {
   if (event.key === 'Escape' && !modal.hidden) {
-    closeCourseModal();
+    closeModal();
   }
 });
 
-syncControlsFromUrl();
-void fetchCourses();
+searchInput.addEventListener('input', applyFilters);
+statusSelect.addEventListener('change', applyFilters);
+retryBtn.addEventListener('click', () => void loadCourses());
+
+restoreFiltersFromURL();
+void loadCourses();
