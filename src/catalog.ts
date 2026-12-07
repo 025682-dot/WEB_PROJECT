@@ -193,7 +193,7 @@ function renderCards(courses: Course[]): void {
     banner.append(badge, icon);
 
     const body = document.createElement('div');
-    body.className = 'card-body';
+    body.className = 'card-content';
 
     const title = document.createElement('h3');
     title.className = 'card-title';
