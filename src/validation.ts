@@ -4,9 +4,8 @@ const STATUS_MAP: Record<string, CourseStatus> = {
   'in-progress': 'in-progress',
   'not-started': 'not-started',
   completed: 'completed',
-  'В процесі': 'in-progress',
-  'Не розпочато': 'not-started',
-  Завершено: 'completed',
+  todo: 'not-started',
+  done: 'completed',
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -32,7 +31,7 @@ export function isRawCourseData(value: unknown): value is RawCourseData {
     value.id.length > 0 &&
     typeof value.title === 'string' &&
     normalizeCourseStatus(value.status) !== null &&
-    typeof value.description === 'string' &&
+    typeof value.shortDesc === 'string' &&
     typeof value.progress === 'number' &&
     Number.isFinite(value.progress) &&
     typeof value.deadline === 'string' &&
@@ -51,7 +50,10 @@ export function parseCoursesResponse(payload: unknown): RawCourseData[] {
       throw new Error('Виявлено некоректну структуру обʼєкта дисципліни в courses.json.');
     }
     const status = normalizeCourseStatus(item.status) ?? 'not-started';
-    validCourses.push({ ...item, status });
+    validCourses.push({
+      ...item,
+      status,
+    });
   }
 
   return validCourses;
