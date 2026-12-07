@@ -72,22 +72,22 @@ function getElement<T extends HTMLElement>(id: string, ctor: { new (): T }): T {
 }
 
 const cardsContainer = getElement('cards-container', HTMLElement);
-const statusBox = getElement('status-box', HTMLElement);
+const statusBox = getElement('status-container', HTMLElement);
 const statusText = getElement('status-text', HTMLElement);
 const retryBtn = getElement('retry-btn', HTMLButtonElement);
 const resetProgressBtn = getElement('reset-progress-btn', HTMLButtonElement);
-const searchInput = getElement('course-search', HTMLInputElement);
-const statusSelect = getElement('status-filter', HTMLSelectElement);
-const sessionStats = getElement('session-stats', HTMLElement);
+const searchInput = getElement('search-input', HTMLInputElement);
+const statusSelect = getElement('status-select', HTMLSelectElement);
+const sessionStats = getElement('summary-stats', HTMLElement);
 
 const modal = getElement('course-modal', HTMLElement);
-const modalCloseBtn = getElement('modal-close-btn', HTMLButtonElement);
+const modalCloseBtn = getElement('modal-close', HTMLButtonElement);
 const modalTitle = getElement('modal-title', HTMLElement);
 const modalStatus = getElement('modal-status', HTMLElement);
 const modalDeadline = getElement('modal-deadline', HTMLElement);
 const modalProgress = getElement('modal-progress', HTMLElement);
 const modalDesc = getElement('modal-desc', HTMLElement);
-const modalTasksList = getElement('modal-tasks-list', HTMLUListElement);
+const modalTasksList = getElement('modal-tasks', HTMLUListElement);
 const addTaskForm = getElement('add-task-form', HTMLFormElement);
 const newTaskInput = getElement('new-task-input', HTMLInputElement);
 
