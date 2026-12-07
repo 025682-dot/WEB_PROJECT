@@ -1,13 +1,21 @@
 import type { CourseStatus, CourseTask, RawCourseData, StoredProgressMap } from './types/course';
 
-const VALID_STATUSES: readonly CourseStatus[] = ['in-progress', 'not-started', 'completed'];
+const STATUS_MAP: Record<string, CourseStatus> = {
+  'in-progress': 'in-progress',
+  'not-started': 'not-started',
+  completed: 'completed',
+  'В процесі': 'in-progress',
+  'Не розпочато': 'not-started',
+  Завершено: 'completed',
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function isCourseStatus(value: unknown): value is CourseStatus {
-  return typeof value === 'string' && VALID_STATUSES.includes(value as CourseStatus);
+function normalizeCourseStatus(value: unknown): CourseStatus | null {
+  if (typeof value !== 'string') return null;
+  return STATUS_MAP[value] ?? null;
 }
 
 function isStringArray(value: unknown): value is string[] {
@@ -21,31 +29,29 @@ export function isRawCourseData(value: unknown): value is RawCourseData {
 
   return (
     typeof value.id === 'string' &&
-    value.id.trim().length > 0 &&
+    value.id.length > 0 &&
     typeof value.title === 'string' &&
-    isCourseStatus(value.status) &&
-    typeof value.statusLabel === 'string' &&
+    normalizeCourseStatus(value.status) !== null &&
+    typeof value.description === 'string' &&
     typeof value.progress === 'number' &&
     Number.isFinite(value.progress) &&
-    value.progress >= 0 &&
-    value.progress <= 100 &&
     typeof value.deadline === 'string' &&
-    typeof value.shortDesc === 'string' &&
     isStringArray(value.tasks)
   );
 }
 
 export function parseCoursesResponse(payload: unknown): RawCourseData[] {
   if (!Array.isArray(payload)) {
-    throw new Error('Очікувався масив дисциплін у JSON-відповіді.');
+    throw new Error('Очікувався масив дисциплін у courses.json.');
   }
 
   const validCourses: RawCourseData[] = [];
   for (const item of payload) {
     if (!isRawCourseData(item)) {
-      throw new Error('Виявлено некоректну структуру об’єкта дисципліни в courses.json.');
+      throw new Error('Виявлено некоректну структуру обʼєкта дисципліни в courses.json.');
     }
-    validCourses.push(item);
+    const status = normalizeCourseStatus(item.status) ?? 'not-started';
+    validCourses.push({ ...item, status });
   }
 
   return validCourses;
@@ -55,21 +61,21 @@ function isCourseTask(value: unknown): value is CourseTask {
   return isRecord(value) && typeof value.text === 'string' && typeof value.done === 'boolean';
 }
 
-export function parseStoredProgress(rawJson: string | null): StoredProgressMap {
-  if (!rawJson) {
+export function parseStoredProgress(raw: string | null): StoredProgressMap {
+  if (!raw) {
     return {};
   }
 
   try {
-    const parsed: unknown = JSON.parse(rawJson);
+    const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed)) {
       return {};
     }
 
     const result: StoredProgressMap = {};
-    for (const [courseId, tasks] of Object.entries(parsed)) {
+    for (const [key, tasks] of Object.entries(parsed)) {
       if (Array.isArray(tasks) && tasks.every(isCourseTask)) {
-        result[courseId] = tasks;
+        result[key] = tasks;
       }
     }
     return result;
