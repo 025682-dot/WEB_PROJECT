@@ -3,52 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Головна - WEB_PROJECT</title>
+    <title>WEB_PROJECT — Трекер навчальних дисциплін</title>
     <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/style.css" />
-    <script type="module" src="/src/theme.ts"></script>
   </head>
   <body>
-    <div class="site-layout">
-      <header class="site-header">
-        <div class="header-brand">WEB_PROJECT</div>
-        <nav class="main-nav">
-          <ul>
-            <li><a href="index.html">Головна</a></li>
-            <li><a href="catalog.html">Каталог</a></li>
-            <li><a href="contact.html">Контакти</a></li>
-          </ul>
-        </nav>
-        <button id="theme-toggle" class="theme-toggle-btn" type="button">🌓 Тема</button>
-      </header>
-
-      <main class="site-main">
-        <h1>Навчальний вебпроєкт студента</h1>
-        <section>
-          <h2>Про вебресурс</h2>
-          <p>
-            Цей сайт адаптовано для комфортної роботи на трьох контрольних ширинах: мобільних
-            смартфонах (360px), планшетах (768px) та великих дисплеях (1280px) із підтримкою
-            повноцінної світлої та темної теми.
-          </p>
-        </section>
-        <section>
-          <h2>Тематичні напрямки</h2>
-          <p>
-            У межах ЛР №4 побудовано систему дизайн-токенів на HSL-палітрі, запроваджено флюїдну
-            типографіку на clamp() та проведено аудит доступності за вимогами WCAG 2.2.
-          </p>
-        </section>
-      </main>
-
-      <aside class="site-sidebar">
-        <h3>Новини курсу</h3>
-        <p>Здача ЛР №4: Адаптивність, токени та перевірка контрасту.</p>
-      </aside>
-
-      <footer class="site-footer">
-        <p>&copy; 2026 Навчальний проєкт. Херсонський державний університет.</p>
-      </footer>
-    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
