@@ -1,0 +1,50 @@
+### 1. Перевірка стану сервера
+GET http://localhost:3001/api/v1/health
+
+### 2. Отримати список курсів із пагінацією
+GET http://localhost:3001/api/v1/courses?page=1&limit=3
+
+### 3. Фільтрація та сортування (додаткове завдання)
+GET http://localhost:3001/api/v1/courses?status=in-progress&sort=title
+
+### 4. Отримати один курс за id (200)
+GET http://localhost:3001/api/v1/courses/web-prog
+
+### 5. Отримати неіснуючий курс (404)
+GET http://localhost:3001/api/v1/courses/non-existent
+
+### 6. Створити новий курс (201)
+POST http://localhost:3001/api/v1/courses
+Content-Type: application/json
+
+{
+  "id": "cloud-tech",
+  "title": "Хмарні технології",
+  "shortDesc": "Основи Docker, CI/CD та розгортання сервісів",
+  "status": "not-started",
+  "progress": 0,
+  "deadline": "До 25 грудня",
+  "tasks": ["Лабораторна робота № 1"]
+}
+
+### 7. Створити курс із некоректними даними (422)
+POST http://localhost:3001/api/v1/courses
+Content-Type: application/json
+
+{
+  "title": "А",
+  "shortDesc": "Ок",
+  "progress": 150
+}
+
+### 8. Оновити курс (200)
+PATCH http://localhost:3001/api/v1/courses/cloud-tech
+Content-Type: application/json
+
+{
+  "status": "in-progress",
+  "progress": 50
+}
+
+### 9. Видалити курс (204)
+DELETE http://localhost:3001/api/v1/courses/cloud-tech
